@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor — BBPOM di Serang</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --card: #1c2333;
+    --border: rgba(48,54,61,0.8);
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #e3b341;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --input-bg: #0d1117;
+  }
+
+  html { height: 100%; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    height: 56px;
+    min-height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.5rem;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 1rem; }
+
+  .app-logo {
+    font-family: 'Bebas Neue', 'Black Han Sans', sans-serif;
+    font-weight: 400;
+    font-size: 1.25rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .app-logo .dot {
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity:1; } 50% { opacity:0.3; }
+  }
+
+  .badge-editor {
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 99px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .topbar-actions { display: flex; gap: 0.6rem; }
+
+  .btn {
+    padding: 0.45rem 1.1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #33ebff; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,229,255,0.3); }
+
+  .btn-success {
+    background: var(--green);
+    color: #000;
+  }
+  .btn-success:hover { background: #52d068; transform: translateY(-1px); }
+
+  /* ── TOGGLE SWITCH ── */
+  .toggle-wrap { cursor: pointer; }
+  .toggle-track {
+    width: 48px; height: 26px;
+    background: var(--border);
+    border-radius: 99px;
+    position: relative;
+    transition: background 0.25s;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .toggle-track.on { background: rgba(0,229,255,0.3); border-color: rgba(0,229,255,0.4); }
+  .toggle-thumb {
+    width: 20px; height: 20px;
+    background: var(--muted);
+    border-radius: 50%;
+    position: absolute;
+    top: 2px; left: 2px;
+    transition: transform 0.25s, background 0.25s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+  .toggle-track.on .toggle-thumb { transform: translateX(22px); background: var(--accent); }
+
+  .btn-save {
+    background: rgba(124,58,237,0.15);
+    color: #a78bfa;
+    border: 1px solid rgba(124,58,237,0.35);
+  }
+  .btn-save:hover { background: rgba(124,58,237,0.25); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,58,237,0.2); }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1rem 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 0.5rem 1.2rem;
+    margin-top: 0.5rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,229,255,0.05); }
+
+  .nav-item .icon { font-size: 1rem; }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2rem;
+    height: 100%;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-header {
+    margin-bottom: 1.8rem;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .panel-desc { font-size: 0.85rem; color: var(--muted); }
+
+  /* ── FORM GROUPS ── */
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], input[type="url"], textarea, select {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.88rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  input[type="text"]:focus, input[type="url"]:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .input-hint { font-size: 0.72rem; color: var(--muted); margin-top: 0.3rem; }
+
+  /* ── CARDS EDITOR ── */
+  .cards-list { display: flex; flex-direction: column; gap: 1rem; }
+
+  .card-editor {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .card-editor:hover { border-color: rgba(0,229,255,0.2); }
+
+  .card-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.2rem;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card-editor-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .card-num-badge {
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  .card-editor-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .chevron {
+    color: var(--muted);
+    transition: transform 0.2s;
+    font-size: 0.8rem;
+  }
+
+  .card-editor.open .chevron { transform: rotate(180deg); }
+
+  .card-editor-body {
+    display: none;
+    padding: 1.2rem;
+    gap: 1rem;
+    flex-direction: column;
+  }
+
+  .card-editor.open .card-editor-body { display: flex; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* ── FILE UPLOAD ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.03);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .upload-title { font-weight: 600; margin-bottom: 0.3rem; }
+  .upload-hint { font-size: 0.78rem; color: var(--muted); }
+
+  .file-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    font-size: 0.82rem;
+  }
+
+  .file-item-left { display: flex; align-items: center; gap: 0.6rem; }
+  .file-icon { font-size: 1.1rem; }
+  .file-name { font-weight: 500; }
+  .file-size { color: var(--muted); font-size: 0.72rem; }
+
+  .btn-remove {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0.2rem;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .btn-remove:hover { opacity: 1; }
+
+  /* ── PREVIEW PANEL ── */
+  .preview-frame {
+    width: 100%;
+    height: calc(100vh - 200px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .preview-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 12px;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--green);
+    border-radius: 10px;
+    padding: 0.9rem 1.4rem;
+    font-size: 0.85rem;
+    color: var(--green);
+    font-weight: 600;
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .stat-card-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-card-value { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="app-logo"><div class="dot"></div> BBPOM Editor</div>
+    <span class="badge-editor">Admin Panel</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="showPreview()">👁 Preview</button>
+    <button class="btn btn-ghost" onclick="exportJSON()" title="Export semua data sebagai file JSON">📤 Export</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()" title="Import dari file JSON">📂 Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    <button class="btn btn-save" onclick="saveToLocal()">💾 Simpan Sesi</button>
+    <button class="btn btn-primary" onclick="generateAndDownload()">⬇ Download HTML</button>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-label">Menu</div>
+    <div class="nav-item active" onclick="switchPanel('general', this)"><span class="icon">🏠</span> Umum</div>
+    <div class="nav-item" onclick="switchPanel('cards', this)"><span class="icon">🗂️</span> Kartu Fitur</div>
+    <div class="nav-item" onclick="switchPanel('stats', this)"><span class="icon">📊</span> Statistik</div>
+    <div class="nav-item" onclick="switchPanel('upload', this)"><span class="icon">📁</span> Upload File</div>
+    <div class="nav-item" onclick="switchPanel('saveload', this)"><span class="icon">💾</span> Simpan & Muat</div>
+    <div class="sidebar-label">Keamanan</div>
+    <div class="nav-item" onclick="switchPanel('users', this)"><span class="icon">🔐</span> User & Password</div>
+    <div class="sidebar-label">Cloud</div>
+    <div class="nav-item" onclick="switchPanel('cloud', this)"><span class="icon">☁️</span> Google Sheets</div>
+    <div class="nav-item" onclick="switchPanel('preview', this)"><span class="icon">👁</span> Preview</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ═══ PANEL: UMUM ═══ -->
+    <div class="panel active" id="panel-general">
+      <div class="panel-header">
+        <div class="panel-title">⚙️ Pengaturan Umum</div>
+        <div class="panel-desc">Edit judul, deskripsi, dan informasi utama website.</div>
+      </div>
+
+      <div class="form-group">
+        <label>Judul Website (Tab Browser)</label>
+        <input type="text" id="siteTitle" value="Sistem Manajemen Laboratorium BBPOM di Serang">
+      </div>
+
+      <div class="form-group">
+        <label>Logo / Nama di Header</label>
+        <input type="text" id="logoText" value="BBPOM di Serang">
+      </div>
+
+      <div class="form-group">
+        <label>Badge Hero (teks kecil di atas judul)</label>
+        <input type="text" id="heroBadge" value="⚗️ Laboratorium Pengujian BBPOM di Serang">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Judul Hero — Baris 1</label>
+          <input type="text" id="heroLine1" value="Sistem Manajemen">
+        </div>
+        <div class="form-group">
+          <label>Judul Hero — Baris 2 (warna aksen)</label>
+          <input type="text" id="heroLine2" value="Laboratorium BBPOM di Serang">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Deskripsi Hero</label>
+        <textarea id="heroDesc">Platform terpadu untuk dokumentasi alat, jadwal peralatan, dan pengelolaan data sampel pengujian laboratorium BBPOM di Serang.</textarea>
+      </div>
+
+      <div class="section-sep"></div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Statistik 1 — Angka</label>
+          <input type="text" id="stat1num" value="6">
+        </div>
+        <div class="form-group">
+          <label>Statistik 1 — Label</label>
+          <input type="text" id="stat1label" value="Modul Utama">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Statistik 2 — Angka</label>
+          <input type="text" id="stat2num" value="∞">
+        </div>
+        <div class="form-group">
+          <label>Statistik 2 — Label</label>
+          <input type="text" id="stat2label" value="Data Sampel">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Statistik 3 — Angka</label>
+          <input type="text" id="stat3num" value="100%">
+        </div>
+        <div class="form-group">
+          <label>Statistik 3 — Label</label>
+          <input type="text" id="stat3label" value="Terdokumentasi">
+        </div>
+      </div>
+
+      <div class="section-sep"></div>
+
+      <div class="form-group">
+        <label>Teks Footer</label>
+        <input type="text" id="footerText" value="© 2026 Sistem Manajemen Laboratorium BBPOM di Serang — Platform Dokumentasi & Manajemen Laboratorium">
+      </div>
+
+      <button class="btn btn-success" onclick="saveAndToast()">✓ Simpan Perubahan</button>
+    </div>
+
+    <!-- ═══ PANEL: KARTU FITUR ═══ -->
+    <div class="panel" id="panel-cards">
+      <div class="panel-header">
+        <div class="panel-title">🗂️ Editor Kartu Fitur</div>
+        <div class="panel-desc">Tambah, hapus, ubah judul, deskripsi, icon, dan URL link setiap kartu fitur.</div>
+      </div>
+
+      <!-- CARD MANAGER BAR -->
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.4rem;">
+        <div style="display:flex;align-items:center;gap:1.2rem;">
+          <div>
+            <div style="font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;margin-bottom:0.4rem;">Total Kartu</div>
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <button class="btn btn-ghost" style="padding:0.3rem 0.85rem;font-size:1.1rem;line-height:1;" onclick="removeLastCard()">−</button>
+              <span id="cardCountDisplay" style="font-family:Syne,sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent);min-width:2rem;text-align:center;">6</span>
+              <button class="btn btn-ghost" style="padding:0.3rem 0.85rem;font-size:1.1rem;line-height:1;" onclick="addNewCard()">+</button>
+            </div>
+          </div>
+          <div style="width:1px;height:42px;background:var(--border);"></div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;">Gunakan <b style="color:var(--text);">+</b> / <b style="color:var(--text);">−</b> untuk mengubah jumlah kartu,<br>atau klik <b style="color:var(--text);">+ Tambah Kartu Baru</b> untuk menambah.</div>
+        </div>
+        <button class="btn btn-primary" onclick="addNewCard()" style="white-space:nowrap;">+ Tambah Kartu Baru</button>
+      </div>
+
+      <div class="cards-list" id="cardsList"></div>
+
+      <div style="margin-top: 1.5rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="saveAndToast()">✓ Simpan Perubahan</button>
+        <button class="btn btn-ghost" style="color:var(--red);border-color:rgba(248,81,73,0.3);" onclick="removeLastCard()">− Hapus Kartu Terakhir</button>
+      </div>
+    </div>
+
+    <!-- ═══ PANEL: STATISTIK ═══ -->
+    <div class="panel" id="panel-stats">
+      <div class="panel-header">
+        <div class="panel-title">📊 Statistik & Data Sampel</div>
+        <div class="panel-desc">Input capaian dan target sampel untuk menghasilkan pie chart real time di website.</div>
+      </div>
+
+      <!-- SAMPEL INPUT -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.8rem;margin-bottom:1.2rem;">
+          <div>
+            <div style="font-family:Syne,sans-serif;font-size:0.95rem;font-weight:700;color:var(--accent);">🥧 Data Pie Chart Sampel</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:0.2rem;">Persentase dihitung otomatis dari capaian ÷ target</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0.5rem;margin-bottom:0.6rem;align-items:center;">
+          <div style="font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Jenis Sampel</div>
+          <div style="font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;text-align:center;">Capaian</div>
+          <div style="font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;text-align:center;">Target</div>
+          <div style="font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;text-align:center;">%</div>
+        </div>
+        <div id="sampelInputRows"></div>
+        <div style="margin-top:1.4rem;display:flex;align-items:center;gap:2rem;flex-wrap:wrap;padding-top:1rem;border-top:1px solid var(--border);">
+          <div style="position:relative;width:130px;height:130px;flex-shrink:0;">
+            <canvas id="adminPiePreview" role="img" aria-label="Preview pie chart"></canvas>
+          </div>
+          <div id="adminPieLegend" style="display:flex;flex-direction:column;gap:0.45rem;font-size:0.78rem;"></div>
+        </div>
+      </div>
+
+      <div style="font-family:Syne,sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:0.8rem;color:var(--text);">🟩 Kartu Status Sistem</div>
+      <div id="statusCardsList"></div>
+
+      <div style="margin-top: 1.5rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
+        <button class="btn btn-success" onclick="saveAndToast()">✓ Simpan Perubahan</button>
+      </div>
+    </div>
+
+    <!-- ═══ PANEL: UPLOAD FILE ═══ -->
+    <div class="panel" id="panel-upload">
+      <div class="panel-header">
+        <div class="panel-title">📁 Upload & Kelola File</div>
+        <div class="panel-desc">Upload file untuk digunakan di website. File dapat digunakan sebagai link unduhan di kartu fitur.</div>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" multiple onchange="handleFiles(this.files)">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title">Klik atau Seret File ke Sini</div>
+        <div class="upload-hint">Mendukung semua format file • PDF, Excel, Word, Gambar, dll.</div>
+      </div>
+
+      <div class="file-list" id="fileList"></div>
+
+      <div class="section-sep"></div>
+
+      <div class="panel-header" style="margin-bottom: 1rem;">
+        <div class="panel-title" style="font-size:1rem;">🔗 Tambah Link Eksternal ke Kartu</div>
+        <div class="panel-desc">Pasang URL ke kartu fitur tertentu (Google Drive, Form, dll.)</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pilih Kartu</label>
+          <select id="linkCardSelect"></select>
+        </div>
+        <div class="form-group">
+          <label>URL Tujuan</label>
+          <input type="url" id="linkUrl" placeholder="https://...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Teks Tombol Link</label>
+        <input type="text" id="linkLabel" placeholder="cth: Buka Google Drive ↗">
+      </div>
+      <button class="btn btn-primary" onclick="applyLink()">🔗 Pasang Link ke Kartu</button>
+    </div>
+
+    <!-- ═══ PANEL: SIMPAN & MUAT ═══ -->
+    <div class="panel" id="panel-saveload">
+      <div class="panel-header">
+        <div class="panel-title">💾 Simpan & Muat Sesi</div>
+        <div class="panel-desc">Simpan semua perubahan agar tidak hilang saat browser ditutup, atau muat kembali data yang pernah disimpan.</div>
+      </div>
+
+      <!-- STATUS SIMPAN -->
+      <div id="saveStatusBox" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;margin-bottom:0.3rem;">Status Sesi Tersimpan</div>
+          <div id="saveStatusText" style="font-size:0.9rem;color:var(--muted);">Belum ada data tersimpan</div>
+        </div>
+        <div id="saveStatusDot" style="width:10px;height:10px;border-radius:50%;background:var(--muted);flex-shrink:0;"></div>
+      </div>
+
+      <!-- GRID AKSI -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+
+        <!-- Simpan ke Browser -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;">
+          <div style="font-size:1.8rem;margin-bottom:0.8rem;">💾</div>
+          <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Simpan ke Browser</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Menyimpan semua data editor ke browser (localStorage). Data tetap ada meski tab ditutup.</div>
+          <button class="btn btn-save" style="width:100%;justify-content:center;" onclick="saveToLocal()">💾 Simpan Sekarang</button>
+        </div>
+
+        <!-- Muat dari Browser -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;">
+          <div style="font-size:1.8rem;margin-bottom:0.8rem;">📂</div>
+          <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Muat Tersimpan</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Memuat kembali data yang sebelumnya pernah disimpan ke browser ini.</div>
+          <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="loadFromLocal()">📂 Muat Data</button>
+        </div>
+
+        <!-- Export JSON -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;">
+          <div style="font-size:1.8rem;margin-bottom:0.8rem;">📤</div>
+          <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Export ke File JSON</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Simpan semua data editor sebagai file <b style="color:var(--text);">.json</b> di komputer. Bisa dibagikan atau dibackup.</div>
+          <button class="btn btn-ghost" style="width:100%;justify-content:center;color:#34d399;border-color:rgba(52,211,153,0.3);" onclick="exportJSON()">📤 Export JSON</button>
+        </div>
+
+        <!-- Import JSON -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;">
+          <div style="font-size:1.8rem;margin-bottom:0.8rem;">📥</div>
+          <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Import dari File JSON</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Muat data dari file <b style="color:var(--text);">.json</b> yang pernah diexport sebelumnya.</div>
+          <button class="btn btn-ghost" style="width:100%;justify-content:center;color:var(--accent);border-color:rgba(0,229,255,0.3);" onclick="document.getElementById('importFile').click()">📥 Import JSON</button>
+        </div>
+      </div>
+
+      <!-- HAPUS DATA -->
+      <div style="background:rgba(248,81,73,0.04);border:1px solid rgba(248,81,73,0.15);border-radius:12px;padding:1.2rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="font-size:0.85rem;font-weight:600;color:#f85149;margin-bottom:0.2rem;">⚠️ Reset Data</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Hapus semua data tersimpan di browser dan kembalikan ke pengaturan awal.</div>
+        </div>
+        <button onclick="clearLocal()" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f85149;border-radius:8px;padding:0.5rem 1.1rem;font-size:0.8rem;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;white-space:nowrap;">🗑 Hapus Data Tersimpan</button>
+      </div>
+    </div>
+
+    <!-- ═══ PANEL: USER & PASSWORD ═══ -->
+    <div class="panel" id="panel-users">
+      <div class="panel-header">
+        <div class="panel-title">🔐 Manajemen User & Password</div>
+        <div class="panel-desc">Atur daftar user yang boleh masuk ke website. Login page otomatis ditambahkan saat download HTML.</div>
+      </div>
+
+      <!-- LOGIN TOGGLE -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="font-family:Syne,sans-serif;font-size:0.95rem;font-weight:700;margin-bottom:0.25rem;">Aktifkan Halaman Login</div>
+          <div style="font-size:0.8rem;color:var(--muted);">Jika diaktifkan, pengunjung harus login dulu sebelum melihat website.</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;text-transform:none;font-size:0.9rem;font-weight:600;letter-spacing:0;">
+          <div class="toggle-wrap" onclick="toggleLoginFeature()">
+            <div class="toggle-track" id="loginToggleTrack">
+              <div class="toggle-thumb" id="loginToggleThumb"></div>
+            </div>
+          </div>
+          <span id="loginToggleLabel" style="color:var(--muted);">Nonaktif</span>
+        </label>
+      </div>
+
+      <!-- LOGIN PAGE CUSTOMIZATION -->
+      <div id="loginCustomSection" style="display:none;">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;margin-bottom:1.5rem;">
+          <div style="font-family:Syne,sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:1rem;color:var(--accent);">⚙️ Tampilan Halaman Login</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Judul Halaman Login</label>
+              <input type="text" id="loginTitle" value="Sistem Manajemen Laboratorium" placeholder="Judul login page">
+            </div>
+            <div class="form-group">
+              <label>Subjudul</label>
+              <input type="text" id="loginSubtitle" value="BBPOM di Serang" placeholder="Subjudul">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Pesan Selamat Datang</label>
+            <input type="text" id="loginWelcome" value="Silakan login untuk mengakses sistem" placeholder="Pesan di bawah judul">
+          </div>
+        </div>
+
+        <!-- USER LIST -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.8rem;">
+          <div>
+            <div style="font-family:Syne,sans-serif;font-size:0.95rem;font-weight:700;">👥 Daftar User</div>
+            <div style="font-size:0.78rem;color:var(--muted);margin-top:0.2rem;" id="userCountLabel">0 user terdaftar</div>
+          </div>
+          <button class="btn btn-primary" onclick="showAddUserForm()">+ Tambah User</button>
+        </div>
+
+        <!-- ADD USER FORM -->
+        <div id="addUserForm" style="display:none;background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);border-radius:12px;padding:1.2rem;margin-bottom:1rem;">
+          <div style="font-family:Syne,sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:1rem;color:var(--accent);">✨ Tambah User Baru</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nama Lengkap</label>
+              <input type="text" id="newUserName" placeholder="cth: Dr. Budi Santoso">
+            </div>
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="newUserUsername" placeholder="cth: budi.santoso">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Password</label>
+              <div style="position:relative;">
+                <input type="password" id="newUserPassword" placeholder="Minimal 6 karakter" style="padding-right:2.5rem;">
+                <span onclick="togglePwd('newUserPassword',this)" style="position:absolute;right:0.7rem;top:50%;transform:translateY(-50%);cursor:pointer;font-size:1rem;user-select:none;">👁</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Role</label>
+              <select id="newUserRole">
+                <option value="viewer">👁 Viewer — Hanya lihat</option>
+                <option value="admin">⚡ Admin — Akses penuh</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.6rem;margin-top:0.5rem;">
+            <button class="btn btn-success" onclick="addUser()">✓ Simpan User</button>
+            <button class="btn btn-ghost" onclick="hideAddUserForm()">Batal</button>
+          </div>
+        </div>
+
+        <!-- USER TABLE -->
+        <div id="userTable" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+
+        <div style="margin-top:1.2rem;padding:1rem 1.2rem;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:10px;font-size:0.78rem;color:var(--amber);line-height:1.6;">
+          ⚠️ <b>Catatan Keamanan:</b> Login ini menggunakan proteksi di sisi browser (client-side). Cukup untuk mencegah akses tidak sengaja. Untuk keamanan tingkat tinggi, gunakan server hosting dengan backend.
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PANEL: CLOUD ═══ -->
+    <div class="panel" id="panel-cloud">
+      <div class="panel-header">
+        <div class="panel-title">☁️ Google Sheets Sync</div>
+        <div class="panel-desc">Simpan & muat semua data ke Google Sheets agar tim bisa update langsung tanpa Admin Panel.</div>
+      </div>
+
+      <!-- CONNECTION STATUS -->
+      <div id="cloudStatusBox" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;margin-bottom:0.3rem;">Status Koneksi</div>
+          <div id="cloudStatusText" style="font-size:0.9rem;color:var(--muted);">Belum terhubung</div>
+        </div>
+        <div id="cloudStatusDot" style="width:10px;height:10px;border-radius:50%;background:var(--muted);"></div>
+      </div>
+
+      <!-- SCRIPT URL INPUT -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;margin-bottom:1.5rem;">
+        <div style="font-family:Syne,sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:0.8rem;color:var(--accent);">🔗 URL Apps Script</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.8rem;line-height:1.6;">Setelah deploy Apps Script sebagai Web App, tempel URL-nya di sini. URL tersimpan di browser.</div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/..." style="flex:1;min-width:200px;" oninput="scriptUrlChanged()">
+          <button class="btn btn-primary" onclick="testConnection()">🔌 Test Koneksi</button>
+        </div>
+        <div id="connectionMsg" style="margin-top:0.6rem;font-size:0.78rem;display:none;"></div>
+      </div>
+
+      <!-- SYNC ACTIONS -->
+      <div id="syncActions" style="display:none;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;">
+            <div style="font-size:1.8rem;margin-bottom:0.8rem;">⬆️</div>
+            <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Upload ke Sheets</div>
+            <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Kirim semua data dari Admin Panel ke Google Sheets.</div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="uploadToSheets()">⬆️ Upload Semua</button>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;">
+            <div style="font-size:1.8rem;margin-bottom:0.8rem;">⬇️</div>
+            <div style="font-family:Syne,sans-serif;font-size:1rem;font-weight:700;margin-bottom:0.4rem;">Download dari Sheets</div>
+            <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:1.2rem;">Ambil data terbaru dari Google Sheets ke Admin Panel.</div>
+            <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="downloadFromSheets()">⬇️ Download Semua</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.15);border-radius:12px;padding:1.2rem;">
+          <div style="font-size:0.82rem;color:var(--accent);font-weight:600;margin-bottom:0.5rem;">💡 Tips tim</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.7;">Tim bisa edit data langsung di Google Sheets (sheet <b style="color:var(--text);">Sampel</b>, <b style="color:var(--text);">Cards</b>, <b style="color:var(--text);">General</b>). Setelah edit, klik <b style="color:var(--text);">⬇️ Download dari Sheets</b> untuk memuat data terbaru ke editor, lalu <b style="color:var(--text);">⬇ Download HTML</b> untuk generate website baru.</div>
+        </div>
+      </div>
+
+      <!-- SETUP GUIDE -->
+      <div style="margin-top:1.5rem;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;">
+        <div style="font-family:Syne,sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:1rem;">📋 Panduan Setup (5 Menit)</div>
+        <div style="display:flex;flex-direction:column;gap:0.8rem;">
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">1</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Buat Google Spreadsheet baru</b> di <a href="https://sheets.google.com" target="_blank" style="color:var(--accent);">sheets.google.com</a> — catat ID-nya dari URL.</div>
+          </div>
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">2</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Buka Apps Script</b> dari menu Ekstensi → Apps Script. Paste seluruh isi file <code style="background:rgba(255,255,255,0.06);padding:0.1rem 0.4rem;border-radius:4px;">bbpom-apps-script.js</code> yang sudah didownload.</div>
+          </div>
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">3</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Ganti SHEET_ID</b> di baris pertama dengan ID Spreadsheet kamu.</div>
+          </div>
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">4</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Jalankan fungsi setupSheets()</b> sekali untuk membuat semua sheet otomatis.</div>
+          </div>
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">5</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Deploy → New deployment</b> → Type: Web App → Execute as: Me → Who has access: Anyone → klik Deploy. Copy URL yang muncul.</div>
+          </div>
+          <div style="display:flex;gap:0.8rem;align-items:flex-start;">
+            <span style="background:rgba(0,229,255,0.15);color:var(--accent);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;flex-shrink:0;margin-top:1px;">6</span>
+            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;"><b style="color:var(--text);">Tempel URL</b> ke kolom di atas dan klik <b style="color:var(--text);">Test Koneksi</b>.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PANEL: PREVIEW ═══ -->
+    <div class="panel" id="panel-preview">
+      <div class="panel-header">
+        <div class="panel-title">👁 Preview Website</div>
+        <div class="panel-desc">Tampilan langsung website berdasarkan data yang sudah diedit.</div>
+      </div>
+      <div class="preview-frame">
+        <iframe id="previewIframe"></iframe>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Perubahan berhasil disimpan!</div>
+
+
+
+
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+var cards = [
+  { id:1, icon:'🔬', title:'Dokumentasi Alat', desc:'Pencatatan lengkap peralatan dan instrumen laboratorium. Meliputi spesifikasi teknis, kondisi alat, dan riwayat penggunaan.', featured:false, tags:[{label:'Peralatan & Instrumen',color:'tag-blue',link:'',linkLabel:''}] },
+  { id:2, icon:'🧪', title:'Dokumentasi Kolom', desc:'Pengelolaan riwayat kolom pengujian secara sistematis. Pantau kondisi, umur pakai, dan histori pemakaian setiap kolom.', featured:false, tags:[{label:'Riwayat Kolom',color:'tag-purple',link:'',linkLabel:''}] },
+  { id:3, icon:'📅', title:'Jadwal Peralatan', desc:'Penjadwalan penggunaan alat dan instrumen laboratorium agar tidak terjadi benturan jadwal antar tim pengujian.', featured:false, tags:[{label:'Manajemen Jadwal',color:'tag-amber',link:'',linkLabel:''}] },
+  { id:4, icon:'🗂️', title:'All di Bitly Pengujian', desc:'Akses terpusat ke seluruh data dan informasi yang tersimpan dalam sistem Bitly Pengujian. Dashboard utama yang merangkum semua aktivitas, status alat, jadwal aktif, dan data sampel dalam satu tampilan terintegrasi.', featured:true, tags:[{label:'Dashboard Utama',color:'tag-green',link:'https://drive.google.com/drive/u/0/folders/1LEi1Qzq4l9J7SjY_McGPr4n2jShoQPXn',linkLabel:'🔗 Buka Dashboard Utama ↗'}] },
+  { id:5, icon:'📊', title:'Data Sampel', desc:'Pengelolaan dan pencatatan data sampel pengujian. Lacak setiap sampel dari penerimaan hingga hasil akhir pengujian.', featured:false, tags:[{label:'Manajemen Sampel',color:'tag-pink',link:'',linkLabel:''}] },
+  { id:6, icon:'💡', title:'Inovasi', desc:'Ruang pengembangan ide dan inovasi untuk peningkatan sistem pengujian. Dokumentasi temuan baru dan perbaikan proses laboratorium.', featured:false, tags:[{label:'R&D',color:'tag-cyan',link:'',linkLabel:''}] },
+  { id:7, icon:'🧫', title:'Verifikasi Metode', desc:'Pelaksanaan verifikasi metode pengujian untuk memastikan kesesuaian dan keandalan metode yang digunakan di laboratorium BBPOM di Serang.', featured:false, tags:[{label:'Metode Pengujian',color:'tag-purple',link:'',linkLabel:''}] }
+];
+var sampelData = [
+  {label:'Pangan', capaian:0, target:100},
+  {label:'Obat', capaian:0, target:100},
+  {label:'OBA Kuasi', capaian:0, target:100},
+  {label:'Suplemen Kesehatan', capaian:0, target:100},
+  {label:'Kosmetik', capaian:0, target:100}
+];
+var SAMPEL_COLORS = ['#00e5ff','#a78bfa','#f59e0b','#34d399','#f472b6'];
+var adminPieChart = null;
+var statusCards = [
+  {icon:'🟢',value:'Aktif',label:'Status Sistem',color:'#00e5ff'},
+  {icon:'📋',value:'6',label:'Total Modul',color:'#a78bfa'},
+  {icon:'🔧',value:'Siap',label:'Peralatan Terdaftar',color:'#f59e0b'},
+  {icon:'📈',value:'Up to Date',label:'Data Sampel',color:'#34d399'}
+];
+var users = [];
+var loginEnabled = false;
+var nextCardId = 100;
+var uploadedFiles = [];
+var STORAGE_KEY = 'bbpom_editor_v3';
+var SCRIPT_URL = localStorage.getItem('bbpom_script_url') || '';
+var TAG_COLORS = ['tag-blue','tag-purple','tag-amber','tag-green','tag-pink','tag-cyan'];
+var TAG_LABELS = {'tag-blue':'🔵 Biru','tag-purple':'🟣 Ungu','tag-amber':'🟡 Kuning','tag-green':'🟢 Hijau','tag-pink':'🩷 Pink','tag-cyan':'🩵 Cyan'};
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function switchPanel(id, el) {
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'preview') refreshPreview();
+  if (id === 'upload') populateLinkSelect();
+  if (id === 'saveload') updateSaveStatus();
+  if (id === 'stats') { renderSampelInputs(); renderStatusEditors(); }
+  if (id === 'cloud') {
+    var inp = document.getElementById('scriptUrlInput');
+    if (inp && SCRIPT_URL) {
+      inp.value = SCRIPT_URL;
+      document.getElementById('syncActions').style.display = 'block';
+      updateCloudStatus(true);
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+function saveAndToast(){ saveToLocal(); }
+
+// ═══════════════════════════════════════
+// CARD EDITORS
+// ═══════════════════════════════════════
+function renderCardEditors() {
+  var list = document.getElementById('cardsList');
+  if (!list) return;
+  list.innerHTML = '';
+  var counter = document.getElementById('cardCountDisplay');
+  if (counter) counter.textContent = cards.length;
+
+  cards.forEach(function(c, i) {
+    var num = String(i+1).padStart(2,'0');
+    var el = document.createElement('div');
+    el.className = 'card-editor';
+    el.id = 'ce-' + c.id;
+
+    var tagsHtml = '';
+    (c.tags || []).forEach(function(t, ti) {
+      var opts = TAG_COLORS.map(function(col){
+        return '<option value="'+col+'"'+(t.color===col?' selected':'')+'>'+TAG_LABELS[col]+'</option>';
+      }).join('');
+      var delBtn = c.tags.length > 1
+        ? '<button onclick="removeTag('+c.id+','+ti+')" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);color:#f85149;border-radius:5px;padding:0.1rem 0.5rem;font-size:0.68rem;font-weight:700;cursor:pointer;">✕ Hapus</button>'
+        : '<span style="font-size:0.68rem;color:var(--muted);">min. 1</span>';
+      tagsHtml += '<div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:0.8rem;margin-bottom:0.5rem;">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">'
+          + '<span style="font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Tag '+(ti+1)+'</span>'
+          + delBtn
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.5rem;">'
+          + '<div><label style="font-size:0.68rem;display:block;margin-bottom:0.2rem;">Label</label>'
+          + '<input type="text" value="'+(t.label||'').replace(/"/g,'&quot;')+'" oninput="updateTag('+c.id+','+ti+',\'label\',this.value)" style="font-size:0.82rem;padding:0.45rem 0.7rem;"></div>'
+          + '<div><label style="font-size:0.68rem;display:block;margin-bottom:0.2rem;">Warna</label>'
+          + '<select onchange="updateTag('+c.id+','+ti+',\'color\',this.value)" style="font-size:0.82rem;padding:0.45rem 0.7rem;">'+opts+'</select></div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">'
+          + '<div><label style="font-size:0.68rem;display:block;margin-bottom:0.2rem;">URL Link</label>'
+          + '<input type="url" value="'+(t.link||'')+'" placeholder="https://..." oninput="updateTag('+c.id+','+ti+',\'link\',this.value)" style="font-size:0.82rem;padding:0.45rem 0.7rem;"></div>'
+          + '<div><label style="font-size:0.68rem;display:block;margin-bottom:0.2rem;">Teks Tombol</label>'
+          + '<input type="text" value="'+(t.linkLabel||'').replace(/"/g,'&quot;')+'" placeholder="Buka ↗" oninput="updateTag('+c.id+','+ti+',\'linkLabel\',this.value)" style="font-size:0.82rem;padding:0.45rem 0.7rem;"></div>'
+        + '</div>'
+        + '</div>';
+    });
+
+    el.innerHTML = '<div class="card-editor-header" onclick="toggleCard('+c.id+')">'
+      + '<div class="card-editor-header-left">'
+        + '<span class="card-num-badge">'+num+'</span>'
+        + '<span class="card-editor-title">'+c.icon+' '+c.title+'</span>'
+        + (c.featured ? '<span style="font-size:0.68rem;background:rgba(0,229,255,0.1);color:var(--accent);padding:0.15rem 0.5rem;border-radius:4px;margin-left:4px;">★</span>' : '')
+      + '</div>'
+      + '<div style="display:flex;align-items:center;gap:0.8rem;">'
+        + '<button onclick="event.stopPropagation();deleteCard('+c.id+')" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.25);color:#f85149;border-radius:6px;padding:0.2rem 0.6rem;font-size:0.72rem;font-weight:700;cursor:pointer;">✕</button>'
+        + '<span class="chevron">▼</span>'
+      + '</div>'
+    + '</div>'
+    + '<div class="card-editor-body">'
+      + '<div class="form-row">'
+        + '<div class="form-group"><label>Icon</label><input type="text" value="'+c.icon+'" oninput="updateCard('+c.id+',\'icon\',this.value)"></div>'
+        + '<div class="form-group"><label>Judul Kartu</label><input type="text" value="'+c.title.replace(/"/g,'&quot;')+'" oninput="updateCard('+c.id+',\'title\',this.value)"></div>'
+      + '</div>'
+      + '<div class="form-group"><label>Deskripsi</label><textarea oninput="updateCard('+c.id+',\'desc\',this.value)">'+c.desc+'</textarea></div>'
+      + '<div style="margin-bottom:0.8rem;">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">'
+          + '<label style="margin:0;">🏷️ Tag & Link</label>'
+          + '<button onclick="addTag('+c.id+')" style="background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.25);color:var(--accent);border-radius:6px;padding:0.25rem 0.7rem;font-size:0.72rem;font-weight:700;cursor:pointer;">+ Tag</button>'
+        + '</div>'
+        + '<div id="tags-'+c.id+'">'+tagsHtml+'</div>'
+      + '</div>'
+    + '</div>';
+    list.appendChild(el);
+  });
+}
+
+function toggleCard(id) {
+  var el = document.getElementById('ce-'+id);
+  if (el) el.classList.toggle('open');
+}
+function updateCard(id, field, val) {
+  var c = cards.find(function(x){ return x.id===id; });
+  if (c) c[field] = val;
+}
+function addTag(cardId) {
+  var c = cards.find(function(x){ return x.id===cardId; });
+  if (!c) return;
+  c.tags.push({label:'Tag Baru',color:'tag-blue',link:'',linkLabel:''});
+  renderCardEditors();
+  var el = document.getElementById('ce-'+cardId);
+  if (el) el.classList.add('open');
+  showToast('🏷️ Tag ditambahkan!');
+}
+function removeTag(cardId, ti) {
+  var c = cards.find(function(x){ return x.id===cardId; });
+  if (!c || c.tags.length <= 1) return;
+  c.tags.splice(ti, 1);
+  renderCardEditors();
+  var el = document.getElementById('ce-'+cardId);
+  if (el) el.classList.add('open');
+}
+function updateTag(cardId, ti, field, val) {
+  var c = cards.find(function(x){ return x.id===cardId; });
+  if (c && c.tags[ti]) c.tags[ti][field] = val;
+}
+function addNewCard() {
+  var nc = {id:nextCardId++,icon:'📌',title:'Kartu Baru',desc:'Isi deskripsi kartu ini.',featured:false,tags:[{label:'Label',color:'tag-blue',link:'',linkLabel:''}]};
+  cards.push(nc);
+  renderCardEditors();
+  setTimeout(function(){
+    var el = document.getElementById('ce-'+nc.id);
+    if (el){ el.classList.add('open'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+  }, 50);
+  showToast('✨ Kartu baru ditambahkan!');
+}
+function removeLastCard() {
+  if (cards.length <= 1){ showToast('⚠️ Minimal 1 kartu!'); return; }
+  var r = cards.pop();
+  renderCardEditors();
+  showToast('🗑 "'+r.title+'" dihapus.');
+}
+function deleteCard(id) {
+  if (cards.length <= 1){ showToast('⚠️ Minimal 1 kartu!'); return; }
+  var idx = cards.findIndex(function(c){ return c.id===id; });
+  if (idx !== -1){ var t=cards[idx].title; cards.splice(idx,1); renderCardEditors(); showToast('🗑 "'+t+'" dihapus.'); }
+}
+
+// ═══════════════════════════════════════
+// SAMPEL PIE CHART
+// ═══════════════════════════════════════
+function renderSampelInputs() {
+  var rows = document.getElementById('sampelInputRows');
+  if (!rows) return;
+  rows.innerHTML = '';
+  sampelData.forEach(function(s, i) {
+    var pct = s.target > 0 ? Math.round((s.capaian / s.target) * 100) : 0;
+    var div = document.createElement('div');
+    div.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0.5rem;align-items:center;margin-bottom:0.5rem;';
+    div.innerHTML =
+      '<div style="display:flex;align-items:center;gap:0.5rem;">'
+        + '<span style="width:10px;height:10px;border-radius:3px;background:'+SAMPEL_COLORS[i]+';flex-shrink:0;display:inline-block;"></span>'
+        + '<span style="font-size:0.85rem;font-weight:600;">'+s.label+'</span>'
+      + '</div>'
+      + '<input type="number" min="0" value="'+s.capaian+'" oninput="updateSampel('+i+',\'capaian\',+this.value)" style="text-align:center;padding:0.4rem 0.5rem;font-size:0.85rem;" placeholder="0">'
+      + '<input type="number" min="1" value="'+s.target+'" oninput="updateSampel('+i+',\'target\',+this.value)" style="text-align:center;padding:0.4rem 0.5rem;font-size:0.85rem;" placeholder="100">'
+      + '<div style="text-align:center;font-size:0.88rem;font-weight:700;color:'+SAMPEL_COLORS[i]+';">'+pct+'%</div>';
+    rows.appendChild(div);
+  });
+  updateAdminPie();
+}
+
+function updateSampel(i, field, val) {
+  sampelData[i][field] = isNaN(val) ? 0 : val;
+  renderSampelInputs();
+}
+
+function updateAdminPie() {
+  var cv = document.getElementById('adminPiePreview');
+  var leg = document.getElementById('adminPieLegend');
+  if (!cv) return;
+  var vals = sampelData.map(function(d) { return d.capaian || 0; });
+  var allZ = vals.every(function(v) { return v === 0; });
+  if (leg) {
+    leg.innerHTML = sampelData.map(function(d, i) {
+      var pct = d.target > 0 ? Math.round((d.capaian / d.target) * 100) : 0;
+      return '<div style="display:flex;align-items:center;gap:0.5rem;">'
+        + '<span style="width:10px;height:10px;border-radius:3px;background:'+SAMPEL_COLORS[i]+';flex-shrink:0;display:inline-block;"></span>'
+        + '<span style="color:var(--text);min-width:145px;">'+d.label+'</span>'
+        + '<span style="color:var(--muted);">'+d.capaian+'/'+d.target+'</span>'
+        + '<span style="color:'+SAMPEL_COLORS[i]+';font-weight:700;min-width:36px;text-align:right;">'+pct+'%</span>'
+        + '</div>';
+    }).join('');
+  }
+  if (typeof Chart === 'undefined') {
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
+    s.onload = function() { drawAdminPie(cv, vals, allZ); };
+    document.head.appendChild(s);
+  } else {
+    drawAdminPie(cv, vals, allZ);
+  }
+}
+
+function drawAdminPie(cv, vals, allZ) {
+  if (adminPieChart) { adminPieChart.destroy(); adminPieChart = null; }
+  adminPieChart = new Chart(cv, {
+    type: 'doughnut',
+    data: {
+      labels: sampelData.map(function(d) { return d.label; }),
+      datasets: [{
+        data: allZ ? [20,20,20,20,20] : vals,
+        backgroundColor: SAMPEL_COLORS,
+        borderColor: 'var(--card)', borderWidth: 3, hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: function(ctx) {
+          var d = sampelData[ctx.dataIndex];
+          var p = d.target > 0 ? Math.round((d.capaian/d.target)*100) : 0;
+          return ' '+d.label+': '+d.capaian+'/'+d.target+' ('+p+'%)';
+        }}}}
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// STATUS CARDS
+// ═══════════════════════════════════════
+function renderStatusEditors() {
+  var list = document.getElementById('statusCardsList');
+  if (!list) return;
+  list.innerHTML = '';
+  statusCards.forEach(function(s, i) {
+    var div = document.createElement('div');
+    div.style.cssText = 'background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1rem;';
+    div.innerHTML = '<div style="font-family:Syne,sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:0.8rem;color:var(--muted);">Kartu Status '+(i+1)+'</div>'
+      + '<div class="form-row">'
+        + '<div class="form-group"><label>Icon</label><input type="text" value="'+s.icon+'" oninput="updateStatus('+i+',\'icon\',this.value)"></div>'
+        + '<div class="form-group"><label>Nilai</label><input type="text" value="'+s.value+'" oninput="updateStatus('+i+',\'value\',this.value)"></div>'
+      + '</div>'
+      + '<div class="form-group"><label>Label</label><input type="text" value="'+s.label+'" oninput="updateStatus('+i+',\'label\',this.value)"></div>';
+    list.appendChild(div);
+  });
+}
+function updateStatus(i, field, val){ statusCards[i][field] = val; }
+
+// ═══════════════════════════════════════
+// UPLOAD & LINKS
+// ═══════════════════════════════════════
+function handleFiles(files) {
+  Array.from(files).forEach(function(f){ uploadedFiles.push(f); });
+  renderFileList();
+}
+function renderFileList() {
+  var list = document.getElementById('fileList');
+  if (!list) return;
+  list.innerHTML = '';
+  uploadedFiles.forEach(function(f, i) {
+    var sz = f.size > 1048576 ? (f.size/1048576).toFixed(1)+' MB' : (f.size/1024).toFixed(0)+' KB';
+    var ext = f.name.split('.').pop().toLowerCase();
+    var icons = {pdf:'📄',xlsx:'📊',xls:'📊',docx:'📝',doc:'📝',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',zip:'📦'};
+    var ic = icons[ext] || '📎';
+    var div = document.createElement('div');
+    div.className = 'file-item';
+    div.innerHTML = '<div class="file-item-left"><span class="file-icon">'+ic+'</span><div><div class="file-name">'+f.name+'</div><div class="file-size">'+sz+'</div></div></div>'
+      + '<button class="btn-remove" onclick="removeFile('+i+')">✕</button>';
+    list.appendChild(div);
+  });
+}
+function removeFile(i){ uploadedFiles.splice(i,1); renderFileList(); }
+function populateLinkSelect() {
+  var sel = document.getElementById('linkCardSelect');
+  if (!sel) return;
+  sel.innerHTML = cards.map(function(c){ return '<option value="'+c.id+'">'+c.id+'. '+c.title+'</option>'; }).join('');
+}
+function applyLink() {
+  var cardId = parseInt(document.getElementById('linkCardSelect').value);
+  var url = document.getElementById('linkUrl').value.trim();
+  var label = document.getElementById('linkLabel').value.trim();
+  var c = cards.find(function(x){ return x.id===cardId; });
+  if (c){ c.tags.push({label:label||'Link',color:'tag-green',link:url,linkLabel:label||'🔗 Buka ↗'}); renderCardEditors(); showToast('🔗 Link dipasang ke '+c.title); }
+}
+
+// ═══════════════════════════════════════
+// USER & LOGIN
+// ═══════════════════════════════════════
+function toggleLoginFeature() {
+  loginEnabled = !loginEnabled;
+  var track = document.getElementById('loginToggleTrack');
+  var label = document.getElementById('loginToggleLabel');
+  var section = document.getElementById('loginCustomSection');
+  if (loginEnabled){ track.classList.add('on'); label.textContent='Aktif'; label.style.color='var(--accent)'; section.style.display='block'; }
+  else { track.classList.remove('on'); label.textContent='Nonaktif'; label.style.color='var(--muted)'; section.style.display='none'; }
+}
+function showAddUserForm(){ document.getElementById('addUserForm').style.display='block'; document.getElementById('newUserName').focus(); }
+function hideAddUserForm(){
+  document.getElementById('addUserForm').style.display='none';
+  ['newUserName','newUserUsername','newUserPassword'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+}
+function addUser() {
+  var name = document.getElementById('newUserName').value.trim();
+  var username = document.getElementById('newUserUsername').value.trim();
+  var password = document.getElementById('newUserPassword').value;
+  var role = document.getElementById('newUserRole').value;
+  if (!name){ showToast('⚠️ Nama wajib diisi!'); return; }
+  if (!username){ showToast('⚠️ Username wajib diisi!'); return; }
+  if (password.length < 6){ showToast('⚠️ Password minimal 6 karakter!'); return; }
+  if (users.find(function(u){ return u.username===username; })){ showToast('⚠️ Username sudah ada!'); return; }
+  users.push({id:Date.now(),name:name,username:username,password:password,role:role});
+  renderUserTable();
+  hideAddUserForm();
+  showToast('✅ User "'+username+'" ditambahkan!');
+}
+function deleteUser(id){
+  users = users.filter(function(u){ return u.id!==id; });
+  renderUserTable();
+  showToast('🗑 User dihapus.');
+}
+function renderUserTable() {
+  var el = document.getElementById('userTable');
+  var lbl = document.getElementById('userCountLabel');
+  if (lbl) lbl.textContent = users.length + ' user terdaftar';
+  if (!el) return;
+  if (users.length === 0){ el.innerHTML='<div style="text-align:center;padding:2rem;color:var(--muted);font-size:0.85rem;border:1px dashed var(--border);border-radius:12px;">Belum ada user.</div>'; return; }
+  el.innerHTML = users.map(function(u){
+    return '<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:0.9rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:0.8rem;margin-bottom:0.6rem;flex-wrap:wrap;">'
+      + '<div style="display:flex;align-items:center;gap:1rem;">'
+        + '<div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,rgba(0,229,255,0.15),rgba(124,58,237,0.15));border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;">'+(u.role==='admin'?'⚡':'👁')+'</div>'
+        + '<div><div style="font-weight:600;font-size:0.88rem;">'+u.name+'</div><div style="font-size:0.75rem;color:var(--muted);">@'+u.username+' · <span style="color:'+(u.role==='admin'?'var(--accent)':'#a78bfa')+'">'+(u.role==='admin'?'Admin':'Viewer')+'</span></div></div>'
+      + '</div>'
+      + '<button onclick="deleteUser('+u.id+')" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);color:#f85149;border-radius:6px;padding:0.25rem 0.65rem;font-size:0.72rem;font-weight:700;cursor:pointer;">✕</button>'
+    + '</div>';
+  }).join('');
+}
+function togglePwd(inputId, btn){
+  var el = document.getElementById(inputId);
+  if (!el) return;
+  el.type = el.type==='password' ? 'text' : 'password';
+  btn.textContent = el.type==='password' ? '👁' : '🙈';
+}
+
+// ═══════════════════════════════════════
+// BUILD WEBSITE HTML
+// ═══════════════════════════════════════
+function gv(id){ var el=document.getElementById(id); return el ? el.value : ''; }
+
+function buildSiteHTML() {
+  var sorted = cards.filter(function(c){ return c.featured; }).concat(cards.filter(function(c){ return !c.featured; }));
+  var cardsHTML = sorted.map(function(c, ci) {
+    var num = String(ci+1).padStart(2,'0');
+    var tagsHTML = (c.tags||[]).map(function(t){
+      if (t.link) return '<a href="'+t.link+'" target="_blank" class="card-tag '+t.color+'" style="text-decoration:none;cursor:pointer;position:relative;z-index:10;display:inline-block;margin-right:0.4rem;margin-top:0.4rem;">'+(t.linkLabel||t.label+' ↗')+'</a>';
+      return '<span class="card-tag '+t.color+'" style="margin-right:0.4rem;margin-top:0.4rem;">'+t.label+'</span>';
+    }).join('');
+    var tagsWrap = '<div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:1.2rem;">'+tagsHTML+'</div>';
+    if (c.featured) {
+      return '<div class="card card-featured"><div class="card-featured-top"><div class="card-featured-badge">⭐ Utama</div><div class="card-num">'+num+'</div></div><div class="card-featured-layout"><div class="card-featured-icon">'+c.icon+'</div><div class="card-featured-content"><h3>'+c.title+'</h3><p>'+c.desc+'</p>'+tagsWrap+'</div></div></div>';
+    }
+    return '<div class="card"><div class="card-num">'+num+'</div><span class="card-icon">'+c.icon+'</span><h3>'+c.title+'</h3><p>'+c.desc+'</p>'+tagsWrap+'</div>';
+  }).join('\n');
+
+  var statusHTML = statusCards.map(function(s){
+    return '<div class="card" style="text-align:center;padding:2rem 1rem;"><span class="card-icon">'+s.icon+'</span><h3 style="font-size:1.5rem;color:'+s.color+';">'+s.value+'</h3><p>'+s.label+'</p></div>';
+  }).join('\n');
+
+  var css = '*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}'
+    + ':root{--bg:#0a0e1a;--surface:#111827;--card:#141d2e;--accent:#00e5ff;--accent2:#7c3aed;--accent3:#f59e0b;--text:#e2e8f0;--muted:#64748b;--border:rgba(0,229,255,0.12);}'
+    + 'html{scroll-behavior:smooth;}'
+    + 'body{font-family:"DM Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}'
+    + 'body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0;}'
+    + '.orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:0.18;pointer-events:none;z-index:0;animation:drift 12s ease-in-out infinite alternate;}'
+    + '.orb1{width:500px;height:500px;background:var(--accent);top:-100px;left:-100px;}'
+    + '.orb2{width:400px;height:400px;background:var(--accent2);bottom:-80px;right:-80px;animation-delay:-6s;}'
+    + '@keyframes drift{from{transform:translate(0,0);}to{transform:translate(30px,20px);}}'
+    + 'header{z-index:10;padding:0 2rem;height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:rgba(10,14,26,0.85);backdrop-filter:blur(16px);position:sticky;top:0;}'
+    + '.logo{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-weight:400;font-size:1.7rem;letter-spacing:0.1em;color:var(--accent);display:flex;align-items:center;gap:0.5rem;text-transform:uppercase;}'
+    + '.logo-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 2s ease-in-out infinite;}'
+    + '@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,0.6);}50%{box-shadow:0 0 0 8px rgba(0,229,255,0);}}'
+    + 'nav{display:flex;gap:1.5rem;}nav a{color:var(--muted);text-decoration:none;font-size:0.85rem;font-weight:600;letter-spacing:0.05em;transition:color 0.2s,border-color 0.2s;padding-bottom:2px;border-bottom:2px solid transparent;}nav a:hover{color:var(--accent);border-bottom-color:var(--accent);}'
+    + '.hero{position:relative;z-index:1;padding:6rem 2rem 4rem;text-align:center;max-width:800px;margin:0 auto;animation:fadeUp 0.8s ease both;}'
+    + '@keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}'
+    + '.hero-badge{display:inline-flex;align-items:center;gap:0.4rem;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);border-radius:99px;padding:0.3rem 1rem;font-size:0.78rem;color:var(--accent);margin-bottom:1.5rem;text-transform:uppercase;font-weight:600;letter-spacing:0.05em;}'
+    + '.hero h1{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-size:clamp(3rem,7vw,5.5rem);font-weight:400;line-height:0.98;letter-spacing:0.04em;margin-bottom:1.2rem;text-transform:uppercase;}'
+    + '.hero h1 span{background:linear-gradient(135deg,var(--accent),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:inline-block;}'
+    + '.hero p{color:var(--muted);font-size:1.05rem;line-height:1.7;max-width:500px;margin:0 auto 2.5rem;}'
+    + '.hero-stats{display:flex;justify-content:center;gap:3rem;flex-wrap:wrap;}'
+    + '.stat{text-align:center;}.stat-num{font-family:"Syne",sans-serif;font-size:2rem;font-weight:800;color:var(--accent);}.stat-label{font-size:0.78rem;color:var(--muted);margin-top:0.2rem;}'
+    + 'section{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:3rem 2rem;}'
+    + '.section-title{font-family:"Syne",sans-serif;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.15em;color:var(--accent);margin-bottom:0.6rem;font-weight:600;}'
+    + '.section-heading{font-family:"Syne",sans-serif;font-size:clamp(1.5rem,3vw,2rem);font-weight:700;margin-bottom:2.5rem;letter-spacing:-0.02em;}'
+    + '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.2rem;}'
+    + '.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.8rem;position:relative;overflow:hidden;transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s;animation:fadeUp 0.6s ease both;}'
+    + '.card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,229,255,0.04),transparent 60%);opacity:0;transition:opacity 0.3s;pointer-events:none;}'
+    + '.card:hover{transform:translateY(-4px);border-color:rgba(0,229,255,0.3);box-shadow:0 20px 60px rgba(0,229,255,0.08);}.card:hover::before{opacity:1;}'
+    + '.card-num{font-family:"Syne",sans-serif;font-size:0.72rem;font-weight:700;letter-spacing:0.1em;color:var(--muted);margin-bottom:1rem;}'
+    + '.card-icon{font-size:2rem;margin-bottom:1rem;display:block;}'
+    + '.card h3{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-size:1.25rem;font-weight:400;margin-bottom:0.6rem;letter-spacing:0.06em;text-transform:uppercase;}'
+    + '.card p{font-size:0.85rem;color:var(--muted);line-height:1.6;}'
+    + '.card-tag{display:inline-block;padding:0.25rem 0.75rem;border-radius:99px;font-size:0.7rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;}'
+    + '.tag-blue{background:rgba(0,229,255,0.1);color:var(--accent);}.tag-purple{background:rgba(124,58,237,0.15);color:#a78bfa;}.tag-amber{background:rgba(245,158,11,0.1);color:var(--accent3);}.tag-green{background:rgba(16,185,129,0.1);color:#34d399;}.tag-pink{background:rgba(236,72,153,0.1);color:#f472b6;}.tag-cyan{background:rgba(6,182,212,0.1);color:#22d3ee;}'
+    + '.card-featured{grid-column:1/-1;background:linear-gradient(135deg,rgba(0,229,255,0.07),rgba(124,58,237,0.07));border:1.5px solid rgba(0,229,255,0.3);border-radius:20px;padding:0;overflow:hidden;}'
+    + '.card-featured:hover{border-color:rgba(0,229,255,0.5);transform:translateY(-3px);}'
+    + '.card-featured-top{display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1.6rem;background:rgba(0,229,255,0.06);border-bottom:1px solid rgba(0,229,255,0.12);}'
+    + '.card-featured-badge{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.25);padding:0.2rem 0.7rem;border-radius:99px;}'
+    + '.card-featured-layout{display:flex;align-items:center;gap:2rem;padding:1.8rem 2rem;flex-wrap:wrap;}'
+    + '.card-featured-icon{width:90px;height:90px;background:linear-gradient(135deg,rgba(0,229,255,0.12),rgba(124,58,237,0.12));border:1.5px solid rgba(0,229,255,0.2);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:2.8rem;flex-shrink:0;}'
+    + '.card-featured-content{flex:1;min-width:200px;}'
+    + '.card-featured-content h3{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-size:1.5rem;font-weight:400;margin-bottom:0.5rem;letter-spacing:0.06em;text-transform:uppercase;}'
+    + '.card-featured-content p{font-size:0.88rem;color:var(--muted);line-height:1.65;}'
+    + 'footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--muted);font-size:0.82rem;}footer span{color:var(--accent);}.contact-section{position:relative;z-index:1;background:linear-gradient(135deg,rgba(0,229,255,0.04),rgba(124,58,237,0.04));border-top:1px solid var(--border);}.contact-inner{max-width:1100px;margin:0 auto;padding:4rem 2rem;}.contact-title{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-size:clamp(2.5rem,5vw,4rem);font-weight:400;letter-spacing:0.05em;text-transform:uppercase;color:var(--text);margin-bottom:2.5rem;}.contact-title span{color:var(--accent);}.contact-grid{display:grid;grid-template-columns:1.1fr 1.5fr 1.4fr;gap:1.5rem;}.contact-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:1.8rem;transition:border-color 0.3s,transform 0.3s;}.contact-card:hover{border-color:rgba(0,229,255,0.3);transform:translateY(-3px);}.contact-card-title{font-family:"Bebas Neue","Black Han Sans",sans-serif;font-size:1.3rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin-bottom:1.2rem;}.contact-item{display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:1rem;font-size:0.85rem;color:var(--muted);line-height:1.5;}.contact-item a{color:var(--muted);text-decoration:none;transition:color 0.2s;}.contact-item a:hover{color:var(--accent);}.contact-icon{font-size:1.1rem;flex-shrink:0;margin-top:0.05rem;}.hours-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;padding-bottom:0.8rem;border-bottom:1px solid var(--border);font-size:0.85rem;gap:1rem;}.hours-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}.hours-day{color:var(--text);font-weight:600;white-space:nowrap;}.hours-time{color:var(--accent);font-weight:600;text-align:right;white-space:nowrap;}.social-icons{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;}.social-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all 0.25s;text-decoration:none;color:var(--text);font-size:1.3rem;background:rgba(255,255,255,0.03);}.social-btn:hover{border-color:var(--accent);background:rgba(0,229,255,0.1);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,229,255,0.15);}.website-btn{display:inline-flex;align-items:center;gap:0.5rem;background:rgba(0,229,255,0.06);border:1px solid rgba(0,229,255,0.25);border-radius:99px;padding:0.55rem 1.2rem;font-size:0.8rem;color:var(--accent);text-decoration:none;transition:all 0.2s;font-style:italic;}.website-btn:hover{background:rgba(0,229,255,0.12);border-color:var(--accent);}@media(max-width:768px){.contact-grid{grid-template-columns:1fr;}}'
+    + '::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:rgba(0,229,255,0.2);border-radius:99px;}'
+    + '@media(max-width:600px){nav{display:none;}.hero{padding:4rem 1.5rem 3rem;}.grid{grid-template-columns:1fr;}.card-featured-icon{display:none;}}';
+
+  return '<!DOCTYPE html>\n<html lang="id">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1.0">\n<title>'+gv('siteTitle')+'</title>\n<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">\n<style>'+css+'</style>\n<script>window.bbpomSampelData='+JSON.stringify(sampelData)+';<\/script>\n</head>\n<body>\n<div class="orb orb1"></div><div class="orb orb2"></div>\n<header><div class="logo"><div class="logo-dot"></div> '+gv('logoText')+'</div><nav><a href="#fitur">Fitur</a><a href="#data">Data</a></nav></header>\n<div class="hero">\n<div class="hero-badge">'+gv('heroBadge')+'</div>\n<h1>'+gv('heroLine1')+'<br><span>'+gv('heroLine2')+'</span></h1>\n<p>'+gv('heroDesc')+'</p>\n<div id=\"bbpom-pie-section\" style=\"max-width:680px;margin:0 auto 1.5rem;display:flex;align-items:center;justify-content:center;gap:2.5rem;flex-wrap:wrap;padding:0.5rem 0;\"><div style=\"position:relative;width:200px;height:200px;flex-shrink:0;\"><canvas id=\"bbpomPieChart\" role=\"img\" aria-label=\"Pie chart capaian sampel\"></canvas></div><div id=\"bbpomPieLegend\" style=\"display:flex;flex-direction:column;gap:0.6rem;\"></div></div><script>(function(){var D=window.bbpomSampelData||[{label:"Pangan",capaian:0,target:100},{label:"Obat",capaian:0,target:100},{label:"OBA Kuasi",capaian:0,target:100},{label:"Suplemen Kesehatan",capaian:0,target:100},{label:"Kosmetik",capaian:0,target:100}];var C=["#00e5ff","#a78bfa","#f59e0b","#34d399","#f472b6"];function initPie(){var cv=document.getElementById("bbpomPieChart");var leg=document.getElementById("bbpomPieLegend");if(!cv)return;var vals=D.map(function(d){return d.capaian||0;});var allZ=vals.every(function(v){return v===0;});if(leg){var html="";D.forEach(function(d,i){var pct=d.target>0?Math.round((d.capaian/d.target)*100):0;var row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:0.6rem;";var dot=document.createElement("span");dot.style.cssText="width:11px;height:11px;border-radius:3px;background:"+C[i]+";flex-shrink:0;display:inline-block;";var nm=document.createElement("span");nm.style.cssText="font-size:0.82rem;color:#e2e8f0;min-width:160px;";nm.textContent=d.label;var pt=document.createElement("span");pt.style.cssText="font-size:0.82rem;font-weight:700;color:"+C[i]+";min-width:40px;text-align:right;";pt.textContent=pct+"%";row.appendChild(dot);row.appendChild(nm);row.appendChild(pt);leg.appendChild(row);});}new Chart(cv,{type:"doughnut",data:{labels:D.map(function(d){return d.label;}),datasets:[{data:allZ?[20,20,20,20,20]:vals,backgroundColor:C,borderColor:"#0a0e1a",borderWidth:3,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){var d=D[ctx.dataIndex];var p=d.target>0?Math.round((d.capaian/d.target)*100):0;return " "+d.label+": "+d.capaian+"/"+d.target+" ("+p+"%)";}}}}}});}if(window.Chart){initPie();}else{var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js";s.onload=initPie;document.head.appendChild(s);}})();<\/script>\n</div>\n<section id="fitur"><p class="section-title">— Modul Sistem</p><h2 class="section-heading">Fitur &amp; Layanan Utama</h2><div class="grid">\n'+cardsHTML+'\n</div></section>\n<section id="data"><p class="section-title">— Ringkasan</p><h2 class="section-heading">Status Sistem</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">\n'+statusHTML+'\n<section class=\"contact-section\" id=\"kontak\"><div class=\"contact-inner\"><div class=\"contact-title\">PUSAT <span>INFORMASI</span></div><div class=\"contact-grid\"><div class=\"contact-card\"><div class=\"contact-card-title\">&#x1F4CD; Informasi Kontak</div><div class=\"contact-item\"><span class=\"contact-icon\">&#x1F4CD;</span><span>Jl. Syech Nawawi Al-Bantani, Banjarsari, Cipocok Jaya, Kota Serang</span></div><div class=\"contact-item\"><span class=\"contact-icon\">&#x1F4DE;</span><a href=\"tel:02548491152\">0254-8491152</a></div><div class=\"contact-item\"><span class=\"contact-icon\">&#x1F4AC;</span><a href=\"https://wa.me/6208111372225\" target=\"_blank\">0811-1372-225 (WhatsApp)</a></div><div class=\"contact-item\"><span class=\"contact-icon\">&#x2709;&#xFE0F;</span><a href=\"mailto:bpom_serang@pom.go.id\">bpom_serang@pom.go.id</a></div><div class=\"contact-item\"><span class=\"contact-icon\">&#x2709;&#xFE0F;</span><a href=\"mailto:ulpk_bpomserang@pom.go.id\">ulpk_bpomserang@pom.go.id</a></div></div><div class=\"contact-card\"><div class=\"contact-card-title\">&#x1F550; Jam Operasional</div><div class=\"hours-row\"><span class=\"hours-day\">Senin s.d Kamis</span><span class=\"hours-time\">07:30 &ndash; 16:00 WIB</span></div><div class=\"hours-row\"><span class=\"hours-day\">Jumat</span><span class=\"hours-time\">07:30 &ndash; 16:30 WIB</span></div><div class=\"hours-row\"><span class=\"hours-day\">Sabtu &amp; Minggu</span><span class=\"hours-time\" style=\"color:var(--muted);\">Libur</span></div></div><div class=\"contact-card\"><div class=\"contact-card-title\">&#x1F310; Get Social</div><div class=\"social-icons\"><a href=\"https://www.facebook.com/bbpomserang/\" target=\"_blank\" class=\"social-btn\" title=\"Facebook\">&#x1F1EB;&#x1F1E7;</a><a href=\"https://www.instagram.com/bpom.serang/\" target=\"_blank\" class=\"social-btn\" title=\"Instagram\">&#x1F4F7;</a><a href=\"https://www.youtube.com/@balaibesarpomdiserang1642\" target=\"_blank\" class=\"social-btn\" title=\"YouTube\">&#x25B6;&#xFE0F;</a><a href=\"https://www.tiktok.com/@bpom.serang\" target=\"_blank\" class=\"social-btn\" title=\"TikTok\">&#x266B;</a></div><a href=\"https://serang.pom.go.id\" target=\"_blank\" class=\"website-btn\">&#x1F517; serang.pom.go.id</a></div></div></div></section>'+'\n</div></section>\n<footer><p><span>'+gv('footerText')+'</span></p></footer>\n<script>window.bbpomSampelData='+JSON.stringify(sampelData)+';<\/script>\n</body>\n</html>';
+}
+
+function buildLoginPageHTML(siteHTML) {
+  var lt = gv('loginTitle') || 'Sistem Manajemen Laboratorium';
+  var ls = gv('loginSubtitle') || 'BBPOM di Serang';
+  var lw = gv('loginWelcome') || 'Silakan login untuk mengakses sistem';
+  var ud = JSON.stringify(users.map(function(u){ return {u:u.username,p:u.password,n:u.name,r:u.role}; }));
+  var enc = btoa(unescape(encodeURIComponent(siteHTML)));
+
+  var loginCSS = '*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}'
+    + 'body{font-family:"DM Sans",sans-serif;background:#0a0e1a;min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}'
+    + 'body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;}'
+    + '.orb{position:fixed;border-radius:50%;filter:blur(120px);opacity:0.15;pointer-events:none;}'
+    + '.orb1{width:400px;height:400px;background:#00e5ff;top:-100px;left:-100px;}'
+    + '.orb2{width:350px;height:350px;background:#7c3aed;bottom:-80px;right:-80px;}'
+    + '.box{background:#111827;border:1px solid rgba(0,229,255,0.15);border-radius:20px;padding:2.8rem 2.4rem;width:100%;max-width:420px;position:relative;z-index:1;box-shadow:0 24px 80px rgba(0,0,0,0.5);}'
+    + '.logo-icon{width:60px;height:60px;background:linear-gradient(135deg,rgba(0,229,255,0.15),rgba(124,58,237,0.15));border:1.5px solid rgba(0,229,255,0.3);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 1rem;}'
+    + '.t1{font-family:"Bebas Neue",sans-serif;font-size:1.6rem;letter-spacing:0.06em;color:#e2e8f0;line-height:1.1;text-align:center;}'
+    + '.t2{font-family:"Bebas Neue",sans-serif;font-size:1.1rem;letter-spacing:0.08em;color:#00e5ff;text-align:center;margin-top:0.2rem;}'
+    + '.t3{font-size:0.82rem;color:#64748b;text-align:center;margin-top:0.5rem;margin-bottom:1.5rem;}'
+    + 'label{display:block;font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;}'
+    + 'input{width:100%;background:#0d1117;border:1px solid rgba(48,54,61,0.9);border-radius:10px;padding:0.75rem 1rem;font-size:0.9rem;color:#e2e8f0;font-family:"DM Sans",sans-serif;outline:none;transition:border-color 0.2s;margin-bottom:1rem;}'
+    + 'input:focus{border-color:#00e5ff;box-shadow:0 0 0 3px rgba(0,229,255,0.1);}'
+    + '.btn{width:100%;background:#00e5ff;color:#000;border:none;border-radius:10px;padding:0.85rem;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:"DM Sans",sans-serif;transition:all 0.2s;}'
+    + '.btn:hover{background:#33ebff;transform:translateY(-1px);}'
+    + '.err{background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:#f85149;border-radius:8px;padding:0.6rem 1rem;font-size:0.82rem;margin-bottom:1rem;display:none;text-align:center;}'
+    + '#sv{display:none;position:fixed;inset:0;}#sv iframe{width:100%;height:100%;border:none;}';
+
+  var loginJS = 'var UD='+ud+';var SK="bbpom_s";'
+    + 'if(sessionStorage.getItem(SK)){showSite();}'
+    + 'document.addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});'
+    + 'function doLogin(){'
+    +   'var u=document.getElementById("lu").value.trim();'
+    +   'var p=document.getElementById("lp").value;'
+    +   'var m=UD.find(function(x){return x.u===u&&x.p===p;});'
+    +   'if(m){sessionStorage.setItem(SK,JSON.stringify({username:m.u,name:m.n,role:m.r}));showSite();}'
+    +   'else{var e=document.getElementById("err");e.style.display="block";document.getElementById("lp").value="";setTimeout(function(){e.style.display="none";},3000);}'
+    + '}'
+    + 'function showSite(){'
+    +   'document.getElementById("lv").style.display="none";'
+    +   'var sv=document.getElementById("sv");sv.style.display="block";'
+    +   'var ifr=document.createElement("iframe");ifr.style.cssText="width:100%;height:100%;border:none;";sv.appendChild(ifr);'
+    +   'var dec=decodeURIComponent(escape(atob("'+enc+'")));'
+    +   'ifr.srcdoc=dec;'
+    +   'var sess=JSON.parse(sessionStorage.getItem(SK)||"{}");'
+    +   'var btn=document.createElement("button");'
+    +   'btn.innerHTML="👤 "+(sess.name||sess.username||"User")+" · Keluar";'
+    +   'btn.style.cssText="position:fixed;bottom:1.2rem;right:1.2rem;z-index:9999;background:rgba(10,14,26,0.9);border:1px solid rgba(0,229,255,0.2);color:#64748b;border-radius:99px;padding:0.5rem 1.1rem;font-size:0.75rem;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif;backdrop-filter:blur(10px);";'
+    +   'btn.onclick=function(){sessionStorage.removeItem(SK);location.reload();};'
+    +   'document.body.appendChild(btn);'
+    + '}';
+
+  return '<!DOCTYPE html>\n<html lang="id">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1.0">\n<title>Login — '+gv('siteTitle')+'</title>\n<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">\n<style>'+loginCSS+'</style>\n</head>\n<body>\n<div class="orb orb1"></div><div class="orb orb2"></div>\n<div id="lv"><div class="box">\n<div class="logo-icon">🔬</div>\n<div class="t1">'+lt+'</div><div class="t2">'+ls+'</div><div class="t3">'+lw+'</div>\n<div class="err" id="err">Username atau password salah.</div>\n<label>Username</label><input type="text" id="lu" placeholder="Masukkan username" autocomplete="username">\n<label>Password</label><input type="password" id="lp" placeholder="Masukkan password" autocomplete="current-password">\n<button class="btn" onclick="doLogin()">Masuk →</button>\n</div></div>\n<div id="sv"></div>\n<script>'+loginJS+'<\/script>\n</body>\n</html>';
+}
+
+function refreshPreview() {
+  var iframe = document.getElementById('previewIframe');
+  if (!iframe) return;
+  var html = buildSiteHTML();
+  var blob = new Blob([html], {type:'text/html'});
+  iframe.src = URL.createObjectURL(blob);
+}
+function showPreview() {
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+  document.getElementById('panel-preview').classList.add('active');
+  var navItems = document.querySelectorAll('.nav-item');
+  if (navItems[5]) navItems[5].classList.add('active');
+  refreshPreview();
+}
+function generateAndDownload() {
+  var siteHTML = (typeof buildSiteHTMLWithCloud === 'function') ? buildSiteHTMLWithCloud() : buildSiteHTML();
+  var finalHTML;
+  if (loginEnabled && users.length > 0) {
+    finalHTML = buildLoginPageHTML(siteHTML);
+    showToast('🔐 Website dengan login didownload!');
+  } else {
+    finalHTML = siteHTML;
+    showToast(loginEnabled && users.length===0 ? '⚠️ Login aktif tapi belum ada user!' : '⬇ File HTML didownload!');
+  }
+  var blob = new Blob([finalHTML], {type:'text/html'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bbpom-lab-serang.html';
+  a.click();
+}
+
+// ═══════════════════════════════════════
+// SAVE / LOAD / EXPORT / IMPORT
+// ═══════════════════════════════════════
+function collectFormData() {
+  return {
+    siteTitle:gv('siteTitle'),logoText:gv('logoText'),heroBadge:gv('heroBadge'),
+    heroLine1:gv('heroLine1'),heroLine2:gv('heroLine2'),heroDesc:gv('heroDesc'),
+    stat1num:gv('stat1num'),stat1label:gv('stat1label'),
+    stat2num:gv('stat2num'),stat2label:gv('stat2label'),
+    stat3num:gv('stat3num'),stat3label:gv('stat3label'),
+    footerText:gv('footerText'),
+    loginTitle:gv('loginTitle'),loginSubtitle:gv('loginSubtitle'),loginWelcome:gv('loginWelcome'),
+    sampelData:JSON.parse(JSON.stringify(sampelData)),
+    cards:JSON.parse(JSON.stringify(cards)),
+    statusCards:JSON.parse(JSON.stringify(statusCards)),
+    users:JSON.parse(JSON.stringify(users)),
+    loginEnabled:loginEnabled,
+    nextCardId:nextCardId
+  };
+}
+function applyData(data) {
+  var fields = ['siteTitle','logoText','heroBadge','heroLine1','heroLine2','heroDesc',
+    'stat1num','stat1label','stat2num','stat2label','stat3num','stat3label','footerText',
+    'loginTitle','loginSubtitle','loginWelcome'];
+  fields.forEach(function(id){ var el=document.getElementById(id); if(el&&data[id]!==undefined) el.value=data[id]; });
+  if (data.sampelData){ sampelData.length=0; data.sampelData.forEach(function(s){ sampelData.push(s); }); renderSampelInputs(); }
+  if (data.cards){ cards.length=0; data.cards.forEach(function(c){ cards.push(c); }); }
+  if (data.statusCards){ statusCards.length=0; data.statusCards.forEach(function(s){ statusCards.push(s); }); }
+  if (data.users){ users.length=0; data.users.forEach(function(u){ users.push(u); }); renderUserTable(); }
+  if (data.nextCardId) nextCardId = data.nextCardId;
+  if (data.loginEnabled && !loginEnabled) toggleLoginFeature();
+  renderCardEditors();
+  renderStatusEditors();
+  populateLinkSelect();
+}
+function saveToLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectFormData()));
+    var now = new Date().toLocaleString('id-ID');
+    localStorage.setItem(STORAGE_KEY+'_time', now);
+    updateSaveStatus();
+    showToast('💾 Disimpan! ('+now+')');
+  } catch(e){ showToast('❌ Gagal: '+e.message); }
+}
+function loadFromLocal() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw){ showToast('⚠️ Tidak ada data tersimpan.'); return; }
+    applyData(JSON.parse(raw));
+    updateSaveStatus();
+    showToast('📂 Data dimuat!');
+  } catch(e){ showToast('❌ Gagal: '+e.message); }
+}
+function clearLocal() {
+  if (!confirm('Hapus semua data tersimpan?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY+'_time');
+  updateSaveStatus();
+  showToast('🗑 Data dihapus.');
+}
+function exportJSON() {
+  try {
+    var blob = new Blob([JSON.stringify(collectFormData(),null,2)],{type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bbpom-editor-data.json';
+    a.click();
+    showToast('📤 JSON diexport!');
+  } catch(e){ showToast('❌ Gagal: '+e.message); }
+}
+function importJSON(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try { applyData(JSON.parse(e.target.result)); showToast('📥 Data diimport!'); input.value=''; }
+    catch(err){ showToast('❌ File tidak valid: '+err.message); }
+  };
+  reader.readAsText(file);
+}
+function updateSaveStatus() {
+  var time = localStorage.getItem(STORAGE_KEY+'_time');
+  var has = !!localStorage.getItem(STORAGE_KEY);
+  var box = document.getElementById('saveStatusText');
+  var dot = document.getElementById('saveStatusDot');
+  if (box) box.textContent = has ? '✅ Tersimpan: '+(time||'—') : 'Belum ada data tersimpan';
+  if (dot) dot.style.background = has ? '#3fb950' : '#7d8590';
+}
+setInterval(function(){ if(localStorage.getItem(STORAGE_KEY)) saveToLocal(); }, 60000);
+
+// ═══════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  var zone = document.getElementById('uploadZone');
+  if (zone) {
+    zone.addEventListener('dragover', function(e){ e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', function(){ zone.classList.remove('drag-over'); });
+    zone.addEventListener('drop', function(e){ e.preventDefault(); zone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+  }
+});
+
+// ═══════════════════════════════════════
+// CLOUD SYNC — Google Sheets
+// ═══════════════════════════════════════
+function scriptUrlChanged() {
+  var url = document.getElementById('scriptUrlInput').value.trim();
+  SCRIPT_URL = url;
+  localStorage.setItem('bbpom_script_url', url);
+}
+
+function testConnection() {
+  var url = document.getElementById('scriptUrlInput').value.trim();
+  if (!url) { showToast('⚠️ Masukkan URL Apps Script dulu!'); return; }
+  SCRIPT_URL = url;
+  localStorage.setItem('bbpom_script_url', url);
+
+  var msg = document.getElementById('connectionMsg');
+  msg.style.display = 'block';
+  msg.style.color = 'var(--muted)';
+  msg.textContent = '🔄 Menguji koneksi...';
+
+  // Cara 1: fetch biasa (works jika editor di-host online)
+  fetch(url + '?action=general&t=' + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d && d.ok) {
+        msg.style.color = '#34d399';
+        msg.textContent = '✅ Berhasil terhubung!';
+        updateCloudStatus(true);
+        document.getElementById('syncActions').style.display = 'block';
+        showToast('✅ Koneksi berhasil!');
+      } else {
+        throw new Error(d.error || 'Response tidak valid');
+      }
+    })
+    .catch(function() {
+      // Cara 2: JSONP via script tag (fallback untuk file://)
+      sheetsGETJsonp(url, 'general', 'bbpomTestCb_' + Date.now(), function(d) {
+        if (d && d.ok) {
+          msg.style.color = '#34d399';
+          msg.textContent = '✅ Berhasil terhubung via JSONP!';
+          updateCloudStatus(true);
+          document.getElementById('syncActions').style.display = 'block';
+          showToast('✅ Koneksi berhasil!');
+        } else {
+          // Cara 3: Anggap terhubung jika URL valid (file:// block semua)
+          // User harus verifikasi manual dengan buka URL di tab baru
+          msg.style.color = '#e3b341';
+          msg.innerHTML = '⚠️ Tidak bisa verifikasi otomatis dari file lokal.<br>'
+            + '<b style="color:var(--text)">Verifikasi manual:</b> klik tombol di bawah untuk buka URL di tab baru. '
+            + 'Jika muncul JSON dengan <b>"ok":true</b>, koneksi berhasil — klik "Tandai Terhubung".<br>'
+            + '<div style="display:flex;gap:0.5rem;margin-top:0.6rem;flex-wrap:wrap;">'
+            + '<a href="' + url + '?action=general" target="_blank" style="background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.25);color:var(--accent);border-radius:6px;padding:0.3rem 0.8rem;font-size:0.78rem;text-decoration:none;font-weight:600;">🔗 Buka URL di Tab Baru</a>'
+            + '<button onclick="markConnected()" style="background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:#34d399;border-radius:6px;padding:0.3rem 0.8rem;font-size:0.78rem;cursor:pointer;font-weight:600;">✅ Tandai Terhubung</button>'
+            + '</div>';
+        }
+      });
+    });
+}
+
+function markConnected() {
+  updateCloudStatus(true);
+  document.getElementById('syncActions').style.display = 'block';
+  var msg = document.getElementById('connectionMsg');
+  msg.style.color = '#34d399';
+  msg.innerHTML = '✅ Ditandai terhubung. Coba Upload/Download untuk test sesungguhnya.';
+  showToast('✅ Koneksi ditandai berhasil!');
+}
+
+// GET via fetch dengan mode cors - works when hosted, fallback ke no-cors check
+// ── Ambil data dari Sheets via JSONP (bekerja dari file:// lokal) ──
+function sheetsGET(url, action, cb) {
+  var cbName = 'bbpomCb_' + Date.now();
+  var fullUrl = url + '?action=' + action + '&callback=' + cbName + '&t=' + Date.now();
+
+  // Coba fetch biasa dulu (works kalau sudah di-host)
+  fetch(url + '?action=' + action + '&t=' + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(d) { cb(d); })
+    .catch(function() {
+      // Fallback: JSONP via script tag (works dari file:// lokal)
+      sheetsGETJsonp(url, action, cbName, cb);
+    });
+}
+
+function sheetsGETJsonp(url, action, cbName, cb) {
+  var timeout = setTimeout(function() {
+    delete window[cbName];
+    var old = document.getElementById('bbpom-jsonp-' + cbName);
+    if (old) old.remove();
+    cb({ ok: false, error: 'Timeout — cek URL Apps Script dan pastikan Who has access = Anyone' });
+  }, 15000);
+
+  window[cbName] = function(data) {
+    clearTimeout(timeout);
+    delete window[cbName];
+    var old = document.getElementById('bbpom-jsonp-' + cbName);
+    if (old) old.remove();
+    cb(data);
+  };
+
+  var script = document.createElement('script');
+  script.id = 'bbpom-jsonp-' + cbName;
+  script.src = url + '?action=' + action + '&callback=' + cbName + '&t=' + Date.now();
+  script.onerror = function() {
+    clearTimeout(timeout);
+    delete window[cbName];
+    script.remove();
+    cb({ ok: false, error: 'Script load error — URL tidak valid atau tidak bisa diakses' });
+  };
+  document.head.appendChild(script);
+}
+
+function updateCloudStatus(connected) {
+  var txt = document.getElementById('cloudStatusText');
+  var dot = document.getElementById('cloudStatusDot');
+  if (txt) txt.textContent = connected ? '✅ Terhubung ke Google Sheets' : 'Belum terhubung';
+  if (dot) dot.style.background = connected ? '#3fb950' : '#7d8590';
+}
+
+function uploadToSheets() {
+  if (!SCRIPT_URL) { showToast('⚠️ Hubungkan ke Google Sheets dulu!'); return; }
+  showToast('⬆️ Mengirim data... harap tunggu.');
+  var payload = collectFormData();
+  sheetsPOST(SCRIPT_URL, { action: 'save_all', payload: payload }, function(d) {
+    if (d && d.ok) showToast('✅ Semua data berhasil disimpan ke Google Sheets!');
+    else showToast('❌ Gagal upload: ' + (d ? d.error : 'Tidak ada respons'));
+  });
+}
+
+// POST ke Apps Script - gunakan application/x-www-form-urlencoded
+// karena itulah yang didukung Apps Script tanpa preflight CORS
+function sheetsPOST(url, data, cb) {
+  // Apps Script menerima POST via URLSearchParams
+  var body = new URLSearchParams();
+  body.append('data', JSON.stringify(data));
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) { cb(d); })
+  .catch(function(e) {
+    // Jika CORS block, coba no-cors (tidak bisa baca response tapi data tetap terkirim)
+    if (e.message.indexOf('Failed to fetch') >= 0 || e.message.indexOf('NetworkError') >= 0) {
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      })
+      .then(function() { cb({ ok: true, _noCors: true }); })
+      .catch(function(e2) { cb({ ok: false, error: e2.message }); });
+    } else {
+      cb({ ok: false, error: e.message });
+    }
+  });
+}
+
+function downloadFromSheets() {
+  if (!SCRIPT_URL) { showToast('⚠️ Hubungkan ke Google Sheets dulu!'); return; }
+  showToast('⬇️ Mengambil data dari Google Sheets...');
+
+  function applySheetData(d) {
+    if (!d || !d.ok) { showToast('❌ Gagal download: ' + (d ? d.error : 'Tidak ada respons')); return; }
+    if (d.sampel  && d.sampel.length)  { sampelData.length=0;  d.sampel.forEach(function(s){ sampelData.push(s); });  renderSampelInputs(); }
+    if (d.cards   && d.cards.length)   { cards.length=0;       d.cards.forEach(function(cc){ cards.push(cc); });      renderCardEditors(); }
+    if (d.status  && d.status.length)  { statusCards.length=0; d.status.forEach(function(s){ statusCards.push(s); }); renderStatusEditors(); }
+    if (d.general) { Object.keys(d.general).forEach(function(k){ var el=document.getElementById(k); if(el) el.value=d.general[k]; }); }
+    if (d.users) { users.length=0; (d.users.users||[]).forEach(function(u){ users.push(u); }); if(d.users.loginEnabled&&!loginEnabled) toggleLoginFeature(); renderUserTable(); }
+    populateLinkSelect();
+    showToast('✅ Data berhasil dimuat dari Google Sheets!');
+  }
+
+  // Coba fetch biasa dulu
+  fetch(SCRIPT_URL + '?action=all&t=' + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(applySheetData)
+    .catch(function() {
+      // Fallback ke JSONP
+      sheetsGETJsonp(SCRIPT_URL, 'all', 'bbpomDlCb_' + Date.now(), function(d) {
+        if (d && d.ok) {
+          applySheetData(d);
+        } else {
+          showToast('❌ Gagal download. Coba host editor-bbpom.html di Netlify/tiiny.host terlebih dahulu.');
+        }
+      });
+    });
+}
+
+// Auto-inject SCRIPT_URL into generated website so it fetches data on load
+function buildSiteHTMLWithCloud() {
+  var html = buildSiteHTML();
+  if (!SCRIPT_URL) return html;
+  var cloudScript = '<script>\n'
+    + 'var BBPOM_API = "' + SCRIPT_URL + '";\n'
+    + '(function(){\n'
+    + '  if (!BBPOM_API) return;\n'
+    + '  fetch(BBPOM_API + "?action=sampel")\n'
+    + '    .then(function(r){ return r.json(); })\n'
+    + '    .then(function(d){\n'
+    + '      if (!d.ok || !d.sampel || !d.sampel.length) return;\n'
+    + '      window.bbpomSampelData = d.sampel;\n'
+    + '      if (window._bbpomPieInit) window._bbpomPieInit();\n'
+    + '      else if (window.Chart && typeof initPie === "function") initPie();\n'
+    + '    }).catch(function(){});\n'
+    + '})();\n'
+    + '<\/script>';
+  return html.replace('</body>', cloudScript + '\n</body>');
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+renderCardEditors();
+renderStatusEditors();
+renderSampelInputs();
+populateLinkSelect();
+updateSaveStatus();
+(function(){
+  var raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      var data = JSON.parse(raw);
+      // Merge any new default cards not in saved data
+      cards.forEach(function(defaultCard) {
+        var exists = data.cards && data.cards.find(function(c){ return c.id === defaultCard.id; });
+        if (!exists) {
+          if (!data.cards) data.cards = [];
+          data.cards.push(defaultCard);
+        }
+      });
+      applyData(data);
+      var t = localStorage.getItem(STORAGE_KEY+'_time') || '—';
+      showToast('📂 Data dimuat otomatis! ('+t+')');
+    } catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
